@@ -11,7 +11,7 @@ weights/
 validation/tmp/
 .qwendeps/
 .testtmp/
-data/
+/data/
 outputs/
 validation/
 .cache/
