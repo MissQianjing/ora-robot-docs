@@ -1,0 +1,12 @@
+{
+  "tolerance_s": 0.005,
+  "object_tracking": {
+    "backend": "sam3",
+    "targets": ["lid"],
+    "gpu": 0,
+    "visualize": true,
+    "min_score": 0.5,
+    "jump_fraction": 0.25,
+    "area_factor": 3
+  }
+}

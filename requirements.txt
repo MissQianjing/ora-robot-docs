@@ -1,0 +1,15 @@
+# Install a matched CUDA torch + torchvision pair first.
+numpy>=1.24
+Pillow>=9
+opencv-python-headless>=4.8
+PyYAML>=6
+scipy
+h5py>=3.9
+transformers==5.15.1
+safetensors
+huggingface-hub
+accelerate
+peft
+av
+einops
+tqdm

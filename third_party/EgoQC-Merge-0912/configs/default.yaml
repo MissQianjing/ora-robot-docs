@@ -1,0 +1,114 @@
+video:
+  max_samples: 24
+  min_width: 320
+  min_height: 240
+  min_fps: 5.0
+  min_duration_seconds: 1.5
+  max_decode_error_ratio: 0.01
+
+  blur_laplacian_threshold: 12.0
+  dark_pixel_threshold: 20
+  dark_pixel_fraction: 0.80
+  bright_pixel_threshold: 245
+  bright_pixel_fraction: 0.80
+  min_entropy: 2.5
+
+  duplicate_mean_diff: 1.25
+  static_mean_diff: 3.0
+  motion_width: 160
+  motion_pair_count: 12
+  motion_pair_interval_seconds: 0.15
+  shake_robust_z: 5.0  # legacy v1; retained for reproducibility
+  # v2.1 samples dense short bursts and removes smooth walking/panning trends.
+  # v2 initial values were 0.012 / 1.5 / 0.30; they were too conservative.
+  shake_burst_count: 8
+  shake_burst_seconds: 0.8
+  shake_sample_hz: 12.0
+  shake_trend_window: 5
+  shake_min_reliable_pairs: 5
+  shake_min_ransac_inlier_ratio: 0.35
+  shake_translation_residual_ratio: 0.0045
+  shake_rotation_residual_degrees: 0.6
+  shake_burst_severe_ratio: 0.25
+  shake_min_consecutive_frames: 2
+  #shake_interval_seconds: 0.15
+
+  review_blur_ratio: 0.30
+  reject_blur_ratio: 0.80
+  review_dark_ratio: 0.30
+  reject_dark_ratio: 0.80
+  review_overexposed_ratio: 0.30
+  reject_overexposed_ratio: 0.80
+  review_duplicate_ratio: 0.70
+  review_static_ratio: 0.90
+  #borderline_shake_ratio: 0.15
+  review_shake_ratio: 0.20
+
+# Stable offline per-check report.  This does not add edge/cloud orchestration
+# and does not replace the legacy PASS/REVIEW/REJECT decision.
+qc_report:
+  enabled: true
+  checks:
+    content_risk: false
+    occlusion: false
+    motion_semantic: false
+    hands_out_of_stereo: false
+    sop_compliance: false
+    palm_facing_camera: false
+    contact_visible: false
+    task_segment_format: false
+
+# V/A/G/C are composable evidence modules, not mutually exclusive dataset
+# branches. V is always on. Missing A/G/C evidence defaults to N/A, never reject.
+vagc:
+  v:
+    enabled: true
+  a:
+    enabled: false
+    # na | review | reject; only raise this when a selected dataset subset
+    # explicitly promises to provide annotation for every sample.
+    missing_policy: na
+  g:
+    enabled: false
+  c:
+    enabled: false
+
+trajectory:
+  require_hand: false
+  require_camera: false
+  hand_policy: not_expected
+  camera_policy: not_expected
+  min_hand_valid_ratio: 0.20
+  review_hand_valid_ratio: 0.35
+  min_camera_valid_ratio: 0.50
+  review_camera_valid_ratio: 0.80
+  robust_z_threshold: 5.0
+  review_anomaly_ratio: 0.10
+  reject_anomaly_ratio: 0.25
+  review_timestamp_gap_ratio: 0.05
+  review_max_missing_run: 30
+  timestamp_gap_factor: 3.0
+  hdf5_confidence_threshold: 0.20
+  biomechanical_robust_z_threshold: 5.0
+  
+review_resolution:
+  enabled: true
+
+  # VLM 清除 REVIEW 所需的最低置信度
+  min_vlm_confidence: 0.85
+
+  # high_duplicate_ratio：
+  # 最长连续近重复区间不超过该时长，才允许清除
+  max_duplicate_run_seconds: 2.0
+
+  # G 轨迹复核标准
+  min_hand_valid_ratio: 0.35
+  min_camera_valid_ratio: 0.35
+  max_trajectory_anomaly_ratio: 0.10
+  max_static_clear_trajectory_anomaly_ratio: 0.25
+  max_timestamp_gap_ratio: 0.05
+  max_missing_run: 30
+
+  # unstable_camera_motion 只能由原生相机轨迹清除
+  require_native_camera_for_shake_clear: true
+   

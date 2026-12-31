@@ -1,0 +1,7 @@
+{
+  "tolerance_s": 0.005,
+  "language": {
+    "frames": 4,
+    "types": ["caption","cot","steering","vqa","video_qa","reflection","qa_dagger","resume"]
+  }
+}

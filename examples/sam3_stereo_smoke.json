@@ -1,0 +1,10 @@
+{
+  "allow_unchecked": true,
+  "tolerance_s": 0.004,
+  "object_tracking": {
+    "backend": "sam3",
+    "targets": ["basket"],
+    "gpu": 0,
+    "visualize": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "episode_id": "example_001",
+  "annotation_events": {
+    "whole": {
+      "failure_s": 4.2,
+      "failure": "夹爪抬起后，杯子仍停在桌面",
+      "correction": "向左调整夹爪后重新抓取",
+      "rollout_id": "example_rollout_001",
+      "resume_s": 6.0
+    }
+  }
+}

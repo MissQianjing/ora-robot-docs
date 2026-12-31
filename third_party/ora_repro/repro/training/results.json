@@ -1,0 +1,321 @@
+{
+  "backward": [
+    {
+      "before": 8.227585792541504,
+      "labels": 21
+    },
+    {
+      "vision": 980.75830078125,
+      "language": 507.8359069824219,
+      "head": 30.69689178466797
+    },
+    {
+      "parameters": 9441393904,
+      "after": 3.3373920917510986
+    }
+  ],
+  "mid": [
+    {
+      "config": {
+        "stage": "mid",
+        "init": "tiny",
+        "device": "cpu",
+        "data": "repro/training/demo.jsonl",
+        "task": "None",
+        "lr": "1e-05",
+        "mask": "0.1",
+        "group": "16",
+        "seed": "0",
+        "threads": "4",
+        "turns": "72",
+        "tokens": "512",
+        "chunks": "64",
+        "budget": "1499136",
+        "flex": "False",
+        "bandit": "False",
+        "force_opening": "True",
+        "data_sha256": "d4720c5650d1877e264f673473f451073d2e7bea7d57103ebf79f10dc9b3f9ae"
+      },
+      "trainable": 16341436,
+      "start": 0
+    },
+    {
+      "attempt": 1,
+      "step": 1,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.40261697769165,
+      "grad_norm": 1.8242223262786865,
+      "vision_grad_after_clip": 0.330306738615036
+    },
+    {
+      "attempt": 2,
+      "step": 2,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.400587797164917,
+      "grad_norm": 1.8218966722488403,
+      "vision_grad_after_clip": 0.32973915338516235
+    },
+    {
+      "attempt": 3,
+      "step": 3,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.398563385009766,
+      "grad_norm": 1.8193612098693848,
+      "vision_grad_after_clip": 0.3286841809749603
+    }
+  ],
+  "resumed": [
+    {
+      "config": {
+        "stage": "mid",
+        "init": "tiny",
+        "device": "cpu",
+        "data": "repro/training/demo.jsonl",
+        "task": "None",
+        "lr": "1e-05",
+        "mask": "0.1",
+        "group": "16",
+        "seed": "0",
+        "threads": "4",
+        "turns": "72",
+        "tokens": "512",
+        "chunks": "64",
+        "budget": "1499136",
+        "flex": "False",
+        "bandit": "False",
+        "force_opening": "True",
+        "data_sha256": "d4720c5650d1877e264f673473f451073d2e7bea7d57103ebf79f10dc9b3f9ae"
+      },
+      "trainable": 16341436,
+      "start": 3
+    },
+    {
+      "attempt": 4,
+      "step": 4,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.396549701690674,
+      "grad_norm": 1.816645860671997,
+      "vision_grad_after_clip": 0.32713744044303894
+    }
+  ],
+  "uninterrupted": [
+    {
+      "config": {
+        "stage": "mid",
+        "init": "tiny",
+        "device": "cpu",
+        "data": "repro/training/demo.jsonl",
+        "task": "None",
+        "lr": "1e-05",
+        "mask": "0.1",
+        "group": "16",
+        "seed": "0",
+        "threads": "4",
+        "turns": "72",
+        "tokens": "512",
+        "chunks": "64",
+        "budget": "1499136",
+        "flex": "False",
+        "bandit": "False",
+        "force_opening": "True",
+        "data_sha256": "d4720c5650d1877e264f673473f451073d2e7bea7d57103ebf79f10dc9b3f9ae"
+      },
+      "trainable": 16341436,
+      "start": 0
+    },
+    {
+      "attempt": 1,
+      "step": 1,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.40261697769165,
+      "grad_norm": 1.8242223262786865,
+      "vision_grad_after_clip": 0.330306738615036
+    },
+    {
+      "attempt": 2,
+      "step": 2,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.400587797164917,
+      "grad_norm": 1.8218966722488403,
+      "vision_grad_after_clip": 0.32973915338516235
+    },
+    {
+      "attempt": 3,
+      "step": 3,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.398563385009766,
+      "grad_norm": 1.8193612098693848,
+      "vision_grad_after_clip": 0.3286841809749603
+    },
+    {
+      "attempt": 4,
+      "step": 4,
+      "updated": true,
+      "documents": 2,
+      "labels": 29,
+      "loss": 12.396549701690674,
+      "grad_norm": 1.816645860671997,
+      "vision_grad_after_clip": 0.32713744044303894
+    }
+  ],
+  "b16": [
+    {
+      "config": {
+        "stage": "rl",
+        "init": "tiny",
+        "device": "cpu",
+        "data": "None",
+        "task": "None",
+        "lr": "2e-06",
+        "mask": "0.1",
+        "group": "16",
+        "seed": "0",
+        "threads": "4",
+        "turns": "2",
+        "tokens": "8",
+        "chunks": "2",
+        "budget": "1499136",
+        "flex": "False",
+        "bandit": "True",
+        "force_opening": "False"
+      },
+      "trainable": 16189276,
+      "start": 0
+    },
+    {
+      "attempt": 1,
+      "step": 1,
+      "task": "bandit",
+      "seed": 0,
+      "rewards": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "ends": [
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      "sampled": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "kl": 0.0,
+      "max_logp_error": 0.0,
+      "lag": 0,
+      "updated": true,
+      "grad_norm": 0.12539197504520416,
+      "loss": 0.0
+    }
+  ],
+  "abc": [
+    {
+      "config": {
+        "stage": "rl",
+        "init": "tiny",
+        "device": "cpu",
+        "data": "None",
+        "task": "put_plastic_bottles_in_bin",
+        "lr": "2e-06",
+        "mask": "0.1",
+        "group": "2",
+        "seed": "0",
+        "threads": "4",
+        "turns": "2",
+        "tokens": "8",
+        "chunks": "2",
+        "budget": "1499136",
+        "flex": "False",
+        "bandit": "False",
+        "force_opening": "False"
+      },
+      "trainable": 16189276,
+      "start": 0
+    },
+    {
+      "attempt": 1,
+      "step": 0,
+      "task": "put_plastic_bottles_in_bin",
+      "seed": 0,
+      "rewards": [
+        0,
+        0
+      ],
+      "ends": [
+        "chunk_limit",
+        "chunk_limit"
+      ],
+      "sampled": [
+        10,
+        10
+      ],
+      "kl": 4.5474735093940365e-14,
+      "max_logp_error": 9.5367431640625e-07,
+      "lag": 0,
+      "updated": false,
+      "skip": "constant_reward"
+    }
+  ],
+  "verify": [
+    {
+      "resume_exact": true,
+      "vision_tensors_unchanged": 21,
+      "policy_tensors_changed": 56
+    }
+  ]
+}

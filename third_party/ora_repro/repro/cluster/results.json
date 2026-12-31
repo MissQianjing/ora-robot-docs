@@ -1,0 +1,250 @@
+{
+  "environment": "single Linux CPU host, Torch 2.12.1+cpu, Megatron Core 0.20.1, Gloo, transformers 5.14.1",
+  "miles_revision": "8d587ecb10b1614a1f2fd95dbe1f917e58f8ba3d",
+  "cp2": [
+    {
+      "cp": 2,
+      "dp": 1,
+      "loss": 524.09912109375,
+      "reference": 524.0991821289062,
+      "max_hidden_error": 4.76837158203125e-07,
+      "max_grad_error": 1.7881393432617188e-06,
+      "parameters": 77
+    }
+  ],
+  "cp4": [
+    {
+      "cp": 4,
+      "dp": 1,
+      "loss": 524.0992431640625,
+      "reference": 524.0991821289062,
+      "max_hidden_error": 4.76837158203125e-07,
+      "max_grad_error": 2.2649765014648438e-06,
+      "parameters": 77
+    }
+  ],
+  "mixer64": [
+    {
+      "cp": 64,
+      "tokens": 319,
+      "value_heads": 32,
+      "key_heads": 16,
+      "max_hidden_error": 3.166496753692627e-08,
+      "max_grad_error": 1.9017606973648071e-06
+    }
+  ],
+  "mid": [
+    {
+      "config": {
+        "stage": "mid",
+        "init": "tiny",
+        "cp": 2,
+        "dp": 2,
+        "seed": 0,
+        "lr": 1e-05,
+        "accum": 1,
+        "data": "d4720c5650d1877e264f673473f451073d2e7bea7d57103ebf79f10dc9b3f9ae",
+        "group": 16,
+        "tokens": 512,
+        "turns": 72,
+        "chunks": 64,
+        "backend": "sglang",
+        "task": null,
+        "step": 0,
+        "attempt": 0
+      },
+      "device": "cpu"
+    },
+    {
+      "step": 1,
+      "attempt": 1,
+      "loss": 12.402617092790274,
+      "grad_norm": 1.8242257833480835,
+      "labels": 29.0
+    },
+    {
+      "checkpoint": ".cache/dmid/step-000001-attempt-000001"
+    },
+    {
+      "step": 2,
+      "attempt": 2,
+      "loss": 12.400587410762393,
+      "grad_norm": 1.8219001293182373,
+      "labels": 29.0
+    },
+    {
+      "checkpoint": ".cache/dmid/step-000002-attempt-000002"
+    }
+  ],
+  "resume": [
+    {
+      "config": {
+        "stage": "mid",
+        "init": "tiny",
+        "cp": 2,
+        "dp": 2,
+        "seed": 0,
+        "lr": 1e-05,
+        "accum": 1,
+        "data": "d4720c5650d1877e264f673473f451073d2e7bea7d57103ebf79f10dc9b3f9ae",
+        "group": 16,
+        "tokens": 512,
+        "turns": 72,
+        "chunks": 64,
+        "backend": "sglang",
+        "task": null,
+        "step": 1,
+        "attempt": 1
+      },
+      "device": "cpu"
+    },
+    {
+      "step": 2,
+      "attempt": 2,
+      "loss": 12.400587410762393,
+      "grad_norm": 1.8219001293182373,
+      "labels": 29.0
+    },
+    {
+      "checkpoint": ".cache/dresume/step-000002-attempt-000002"
+    }
+  ],
+  "node0": [
+    {
+      "config": {
+        "stage": "mid",
+        "init": "tiny",
+        "cp": 2,
+        "dp": 2,
+        "seed": 0,
+        "lr": 1e-05,
+        "accum": 1,
+        "data": "d4720c5650d1877e264f673473f451073d2e7bea7d57103ebf79f10dc9b3f9ae",
+        "group": 16,
+        "tokens": 512,
+        "turns": 72,
+        "chunks": 64,
+        "backend": "sglang",
+        "task": null,
+        "step": 0,
+        "attempt": 0
+      },
+      "device": "cpu"
+    },
+    {
+      "step": 1,
+      "attempt": 1,
+      "loss": 12.402617092790274,
+      "grad_norm": 1.8242257833480835,
+      "labels": 29.0
+    },
+    {
+      "checkpoint": ".cache/node_final/train/step-000001-attempt-000001"
+    }
+  ],
+  "synthetic_rl": [
+    {
+      "config": {
+        "stage": "rl",
+        "init": "tiny",
+        "cp": 2,
+        "dp": 2,
+        "seed": 0,
+        "lr": 2e-06,
+        "accum": 1,
+        "data": null,
+        "group": 16,
+        "tokens": 8,
+        "turns": 2,
+        "chunks": 2,
+        "backend": "bandit",
+        "task": null,
+        "step": 0,
+        "attempt": 0
+      },
+      "device": "cpu"
+    },
+    {
+      "attempt": 1,
+      "rewards": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "lag": 0,
+      "kl": 1.705302746745184e-14,
+      "sampled": 80.0,
+      "accepted": true
+    },
+    {
+      "step": 1,
+      "attempt": 1,
+      "loss": 2.7939677238464355e-09,
+      "grad_norm": 0.1254638135433197,
+      "labels": 80.0
+    },
+    {
+      "checkpoint": ".cache/drl_final/step-000001-attempt-000001"
+    }
+  ],
+  "abc": [
+    {
+      "config": {
+        "stage": "rl",
+        "init": "tiny",
+        "cp": 2,
+        "dp": 1,
+        "seed": 0,
+        "lr": 2e-06,
+        "accum": 1,
+        "data": null,
+        "group": 2,
+        "tokens": 8,
+        "turns": 2,
+        "chunks": 2,
+        "backend": "abc",
+        "task": "put_plastic_bottles_in_bin",
+        "step": 0,
+        "attempt": 0
+      },
+      "device": "cpu"
+    },
+    {
+      "attempt": 1,
+      "rewards": [
+        0,
+        0
+      ],
+      "lag": 0,
+      "kl": 0.0,
+      "sampled": 20.0,
+      "accepted": false
+    },
+    {
+      "checkpoint": ".cache/dabc/step-000000-attempt-000001"
+    }
+  ],
+  "tensor_comparison": [
+    {
+      "resume_exact": true,
+      "frozen_vision": 21,
+      "rl_changed": 56
+    }
+  ],
+  "abc_expected_exit": "attempt cap reached without a reward difference, checkpoint step 0",
+  "final107": "107 passed in 53.47s",
+  "cluster_contract": "3 passed in 4.68s"
+}
