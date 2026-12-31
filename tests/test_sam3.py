@@ -39,13 +39,13 @@ class TestTracking(TestCase):
         self.base=Path(tmp.name)
         self.src=create(self.base/"demo")
         self.dest=self.base/"prepared"
-        self.cfg=dict(allow_unchecked=True,object_tracking=dict(backend="sam3",targets=["red square"]))
+        self.cfg=dict(object_tracking=dict(backend="sam3",targets=["red square"]))
 
     def test_multicam(self):
         fake=Fixture()
         report=prepare(self.src,self.dest,self.cfg,predictor=fake)
         self.assertEqual(fake.requests,["start_session","add_prompt","close_session"]*2)
-        self.assertEqual(report["clips"][0]["track_rows"],6)
+        self.assertEqual(report["clips"][0]["track_rows"],60)
         self.assertEqual(report["object_tracking"]["backend"],"test_fixture")
         rows=[json.loads(x) for x in (self.dest/"aligned.jsonl").read_text().splitlines()]
         inst=rows[1]["object_tracks"]["wrist"][0]["instances"][0]
@@ -58,9 +58,9 @@ class TestTracking(TestCase):
         self.assertIn("gap",last["flags"])
         for cam in ("front","wrist"):
             q=report["object_tracking"]["cameras"][cam][0]
-            self.assertEqual(q["visibility"],.75)
+            self.assertEqual(q["visibility"],30/31)
             cap=cv2.VideoCapture(str(self.dest/"object_tracking"/q["directory"]/"preview.mp4"))
-            self.assertEqual(cap.get(cv2.CAP_PROP_FRAME_COUNT),4)
+            self.assertEqual(cap.get(cv2.CAP_PROP_FRAME_COUNT),31)
             cap.release()
         with self.assertRaisesRegex(ValueError,"test fixtures"):
             run(self.dest/"episode.json",self.base/"train")

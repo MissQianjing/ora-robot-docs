@@ -21,10 +21,13 @@ class TestBatch(unittest.TestCase):
                 b.save(p/'metadata.json',dict(episode_id=name,task_name='test'))
             for name in ['proprio_stats.h5']+[c+'_color.mp4' for c in b.CAMS]:
                 (src/'good'/name).touch()
+            def prepare(src, dest, config, *, flora, on_qc):
+                on_qc({"decision":"PASS"})
+                return {"qc":{"decision":"PASS"}}
             def finish(w,d,*args):
                 (d/'documents.zip').write_bytes(b'fixture')
                 return {}
-            with patch.object(sys,'argv',['batch',str(src),'--out',str(out)]),patch.object(b,'video',return_value=(600,1)),patch.object(b,'manifest',side_effect=lambda s,w,*args:b.save(w/'seg.json',{})),patch.object(b,'Generator'),patch.object(b,'finish',side_effect=finish) as mock,patch.object(b.subprocess,'Popen'),patch.object(b.traceback,'print_exc'):
+            with patch.object(b,'prepare',side_effect=prepare),patch.object(sys,'argv',['batch',str(src),'--out',str(out)]),patch.object(b,'video',return_value=(600,1)),patch.object(b,'manifest',side_effect=lambda s,w,*args:b.save(w/'seg.json',{})),patch.object(b,'Generator'),patch.object(b,'finish',side_effect=finish) as mock,patch.object(b.subprocess,'Popen'),patch.object(b.traceback,'print_exc'):
                 for i in range(2):
                     with self.assertRaises(SystemExit):b.main()
                 self.assertEqual(mock.call_count,1)

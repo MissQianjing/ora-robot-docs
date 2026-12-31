@@ -41,13 +41,21 @@ def export(src,out,review):
     meta=json.loads((src/'metadata.json').read_text())
     eid='agibot_'+str(meta['episode_id'])
     require(eid==review['episode_id'] and review['reviewer'].strip(),'wrong review')
+    from .basic_qc import require_pass
+    folder=src/'joint/prepared'
+    ep=json.loads((folder/'episode.json').read_text())
+    report=json.loads((folder/'report.json').read_text())
+    qc=require_pass(report,ep)
+    require(ep['episode_id']==eid and set(qc['cameras'])=={'head','hand_left','hand_right'},'wrong QC episode or cameras')
     with h5py.File(src/'proprio_stats.h5') as f:
         ts=f['timestamp'][:]
         n=len(ts)
+        require(report['frames_in']==report['frames_kept']==n and all(len(v)==n for v in ep['cameras'].values()),'QC length mismatch')
         require(n>=10 and np.all(ts[1:]>ts[:-1]),'invalid H5 timestamps')
         state=vectors(f,'state',n)
         action=vectors(f,'action',n)
     out.mkdir(parents=True,exist_ok=False)
+    (out/'qc.json').write_text(dump(qc))
     frames=[dict(tick=i,sample=f'samples/{i}',command=a) for i,a in enumerate(action)]
     prompts={}
     for s in meta['label_info']['action_config']:
@@ -76,7 +84,7 @@ def export(src,out,review):
                 prompts[tick]=item['answer']
                 continue
             require(item['question'].strip(),'empty prompt')
-            qa=dict(d,evidence_frame_ids=ids,question=item['question'],answer=item['answer'],review_status='pending' if review.get('unchecked_test') else 'assistant_revised')
+            qa=dict(d,evidence_frame_ids=ids,question=item['question'],answer=item['answer'],review_status='pending' if review.get('unreviewed') or review.get('unchecked_test') else 'assistant_revised')
             doc=document(ep,d,qa,visible,src/'native',out)
             doc['provenance'].update(draft_id=d['id'],annotation_source=review['reviewer'])
             labels.append(doc)
@@ -90,11 +98,13 @@ def export(src,out,review):
     robot=convert(dict(hz=30,frames=frames),out,out)
     robot['provenance']=dict(episode_id=eid,source='AgiBotWorld Alpha',hz=30,alignment='shared frame index',ticks=n,
         state='flange m, rot6d, gripper opening mm',absolute='flange m, rot6d, gripper closure 0..1',
-        calibration='native AgiBot, not YAM calibrated',prompt_ticks=sorted(prompts),qc='not checked over full episode')
-    if review.get('unchecked_test'):
-        robot['provenance'].update(qc='skipped',review_status='pending',test_only=True)
+        calibration='native AgiBot, not YAM calibrated',prompt_ticks=sorted(prompts),qc='PASS',qc_engine=qc['engine'])
+    for label in labels:
+        label['provenance'].update(qc='PASS',qc_engine=qc['engine'])
+    if review.get('unreviewed') or review.get('unchecked_test'):
+        robot['provenance'].update(review_status='pending',test_only=True)
         for label in labels:
-            label['provenance'].update(qc='skipped',test_only=True)
+            label['provenance'].update(test_only=True)
     docs=[robot]+labels
     (out/'review.json').write_text(dump(review))
     (out/'timestamps_ns.json').write_text(dump(ts.tolist()))

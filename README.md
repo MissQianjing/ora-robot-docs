@@ -2,14 +2,16 @@
 
 输入相机画面、机器人状态、动作和任务指令，输出可追溯的图文样本或带动作的机器人轨迹文档。**AgiBot 是目前验证过完整轨迹导出的一个数据源。** 接入其他设备时可以复用质检、同步、运动学分析和语言标注。含动作的文档还需适配设备的控制定义。
 
+**所有轨迹必须通过 EgoQC 0912。** 无论数据来源、是否已有标注、是否调用 Flora，都按相机逐路质检。只有全部 PASS 才能继续。REVIEW 和 REJECT 都停止当前轨迹，保留报告。批量任务继续处理其他轨迹。质检通过不等于自动标注已经人工验收。
+
 ## 先选入口
 
 | 手头的数据 | 入口 | 质检 | 能得到什么 |
 |---|---|---|---|
-| 自采真机，已整理成 episode.json 和图片帧 | robot_vl_pipeline.full | 默认逐路执行 EgoQC 0912 | 对齐数据、标注请求或草稿，有审核通过的问答可导出 VL 文档 |
-| 仅检查视频质量、同步及运动信息 | robot_vl_pipeline.preprocess | 默认执行 EgoQC 0912 | report.json、通过后的对齐结果 |
-| 已同步的 AgiBot Alpha 三路 MP4 + H5 | run_batch_ora.sh | 跳过，适用于质检后的批处理或测试 | 含机器人动作和图文文档的 documents.zip，自动回读，待审核 |
-| EgoWhale-ARX 重定向数据 | robot_vl_pipeline.arx | 转换后交给 full | EEF80 指定布局转通用索引，不能当作实采动作 |
+| 自采真机视频清单或已有图片帧索引 | robot_vl_pipeline.full | 强制逐路执行 EgoQC 0912 | 对齐数据、标注请求或草稿，有审核通过的问答可导出 VL 文档 |
+| 仅检查视频质量、同步及运动信息 | robot_vl_pipeline.preprocess | 强制执行 EgoQC 0912 | report.json、通过后的对齐结果 |
+| 已同步的 AgiBot Alpha 三路 MP4 + H5 | run_batch_ora.sh | 三路必须全部通过 EgoQC 0912 | 含机器人动作和图文文档的 documents.zip，自动回读，待审核 |
+| EgoWhale-ARX 重定向数据 | robot_vl_pipeline.arx | 建立索引后由 full 强制质检 | EEF80 指定布局转通用索引，不能当作实采动作 |
 
 ## 处理流程
 
@@ -27,7 +29,7 @@ EgoQC 0912 基础视频质检 ── REVIEW / REJECT → 停止该轨迹，查�
   └─ 机器人路径 → 设备动作适配 → 轨迹对齐 → ORA 文档打包与回读
 ```
 
-这是各模块的组合关系。通用入口可导入已有 Flora 结果，AgiBot 批处理可直接调 Flora。批处理不执行图中的 QC 和跟踪，导出标记 test_only=true。动作仍使用 AgiBot 原生定义，未做 YAM 校准、动作 Token 化或训练。
+这是各模块的组合关系。通用入口可导入已有 Flora 结果，AgiBot 批处理可直接调 Flora。批处理先在三路解码帧上执行 EgoQC 0912，再切分和标注。当前批处理关闭物体跟踪，导出标记 test_only=true。动作仍使用 AgiBot 原生定义，未做 YAM 校准、动作 Token 化或训练。
 
 ## 1. 准备环境
 
@@ -68,7 +70,21 @@ export FLORA_ADAPTER=/path/to/Flora-TempSeg
 
 ## 2. 自采真机接入和质检
 
-先将各路视频解码为帧，按原始时间戳建立 data/robot/episode.json。图片路径相对 source_root，帧 ID 在整条轨迹内唯一，每路时间严格递增，单位为秒。下面只展示字段，实测请填写完整序列。不同设备的原始文件需先做这一步适配。
+### 方式 A　直接输入视频
+
+复制 [视频清单模板](examples/robot_videos.json) 到采集目录，填写任务、相机路径和采集时间。相机名称可自定义，路径相对清单目录或 source_root。默认使用第一路相机作为参考，可在配置中设置 reference。根据采集记录填写 states、actions、segments 和 qa。模板留空的状态和动作不会由模型补造。
+
+- 恒定帧率的视频需显式提供 fps 和第一帧的 start_s，程序核对容器帧率。可变帧率或有硬件时间戳的相机使用 timestamps_s 数组代替上述两个字段，每一帧对应一个递增时间，单位为秒。
+- 视频解码到新输出目录 input/frames，保留 input/episode.json 供追溯。需要预留无损 PNG 空间。解码失败或时间戳与帧数不一致时停止。
+- 没有切分的通用轨迹默认作为整段处理。需要分段时提供 segments 或导入 Flora 结果。
+
+```bash
+python -m robot_vl_pipeline.full data/robot/robot_videos.json runs/video_001 examples/language.json
+```
+
+### 方式 B　输入已有图片帧
+
+按原始时间戳建立 data/robot/episode.json。图片路径相对 source_root，帧 ID 在整条轨迹内唯一，每路时间严格递增，单位为秒。下面只展示字段，实测请填写完整序列。不同设备的原始文件需先做这一步适配。
 
 ```json
 {
@@ -178,6 +194,7 @@ Qwen 使用主进程可见的第一张卡。Flora 子进程单独设置 CUDA_VIS
 
 | 文件 | 用途 |
 |---|---|
+| qc.json | 各视角的 EgoQC 0912 判定、指标和原因。通过后随 documents.zip 一同保存 |
 | source.json、seg.json | 原始路径和切分时间范围 |
 | language/requests.jsonl | 模型请求及证据帧索引 |
 | language/drafts.jsonl、invalid.jsonl | 通过格式校验的草稿和异常输出 |
@@ -202,7 +219,7 @@ PY
 
 包内 ora_documents/documents.jsonl 每行一份文档。每条轨迹含一份机器人文档和若干图文文档。Steering 写入轨迹提示，其他合格草稿生成图文文档。verified.json 记录回读统计，review.json 保存标注依据。导出时检查媒体、时间戳、动作及 ZIP CRC。出现 invalid.jsonl 记录时需看具体丢弃原因，即使任务成功也应抽查。
 
-失败后修复输入并重复原命令。成功项按输入签名和包大小跳过，失败轨迹从头重跑。更换模型、权重内容、提示词、推理后端或代码时使用新输出目录，避免复用旧结果。不同进程不要共用一个输出目录。更多细节见 [批量说明](BATCH_ORA.md)。
+失败后修复输入并重复原命令。成功项要求输入签名、包大小、PASS 报告及其摘要一致才可复用。旧版无质检的输出请换新目录重跑，失败轨迹从头重跑。更换模型、权重内容、提示词、推理后端或代码时使用新输出目录，避免复用旧结果。不同进程不要共用一个输出目录。更多细节见 [批量说明](BATCH_ORA.md)。
 
 ## 6. 模块与验证范围
 
@@ -213,15 +230,15 @@ PY
 | 同步、运动学和证据整合 | preprocess.py、sync.py、full.py |
 | 自动标注及格式检查 | language.py |
 | 轨迹对齐、导出、回读 | ora_documents.py、pack_ora.py、verify_ora_documents.py |
-| 可选的基础质检和目标跟踪 | basic_qc.py、object_tracking/，见 examples/ |
+| 强制基础质检和可选目标跟踪 | basic_qc.py、object_tracking/，见 examples/ |
 
 批量路径生成 Caption、CoT、Steering、VQA、Video QA。Reflection、离线 QA + DAgger 和 Resume 需要相应事件记录，当前批处理不生成。跟踪分支保留 Grounding DINO + SAM 2.1、SAM 3，需另配权重与环境。此库不包含公开 VL 数据集下载、训练框架部署或采集平台。
 
-原管线在 AgiBot Alpha 清洗水瓶任务上测过两组不同轨迹。下表为迁移前的历史计时，包含启动、推理、打包与回读，跳过 QC 和跟踪，不含数据下载解包。两组时长和用卡不同，不能直接相减推算切分开销。
+原管线在 AgiBot Alpha 清洗水瓶任务上测过两组不同轨迹。下表为迁移前的历史计时，包含启动、推理、打包与回读，当时尚未启用强制 QC 和跟踪，不代表当前版本耗时，不含数据下载解包。两组时长和用卡不同，不能直接相减推算切分开销。
 
 | 路径 | 完成 | 视频总时长 | 整批耗时 | 图文文档 | 轨迹文档 |
 |---|---:|---:|---:|---:|---:|
 | native | 10/10 | 21 分 33 秒 | 16 分 52 秒 | 496 | 10 |
 | flora | 10/10 | 18 分 33 秒 | 18 分 24 秒 | 514 | 10 |
 
-内部协作使用。third_party 保留 ORA 复现库、Flora、SAM 3 的相关源码和许可，以及 EgoQC 0912 基础质检所需模块。上游仓库裁剪了训练资产、测试素材及无关资源。模型按各自授权获取。
+third_party 保留 ORA 复现库、Flora、SAM 3 的相关源码和许可，以及 EgoQC 0912 基础质检所需模块。上游仓库裁剪了训练资产、测试素材及无关资源。模型按各自授权获取。

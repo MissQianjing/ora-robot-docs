@@ -14,6 +14,11 @@ def run(manifest,output,reference=None,keyframes=4,tolerance=.05,provider=None):
     # Output must be a fresh directory and cannot be nested in raw source data.
     if output.is_relative_to(root):raise ValueError("output must be outside source_root")
     output.mkdir(parents=True,exist_ok=False)
+    from .basic_qc import inspect_episode
+    qc=inspect_episode(episode,root)
+    (output/"qc.json").write_text(json.dumps(qc,ensure_ascii=False))
+    if qc["decision"]!="PASS":
+        raise ValueError("EgoQC 0912 blocked export: "+qc["decision"])
     reference=reference or episode.get("sync_reference") or next(iter(episode["cameras"]))
     tolerance=min(tolerance,episode.get("sync_tolerance_s",tolerance))
     if reference not in episode["cameras"]:raise ValueError("unknown reference camera")

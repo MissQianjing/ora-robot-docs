@@ -89,7 +89,7 @@ def manifest(src,w,meta,n,parts):
 
 def finish(w,d,g,batch):
     folder=w/'joint/prepared'
-    report=prepare(w/'native.json',folder,dict(reference='head',tolerance_s=.018,allow_unchecked=True,flora_clock={}),flora=w/'seg.json')
+    report=read(folder/'report.json')
     ep=read(folder/'episode.json')
     if read(w/'seg.json').get('source')=='native':
         for i,row in enumerate(ep['segments']):row['segment_id']=f'native_{i}'
@@ -98,7 +98,7 @@ def finish(w,d,g,batch):
         raise ValueError('missing alignment or segments')
     evidence(folder,ep)
     lang=w/'joint/language'
-    annotate(folder,lang,dict(types=['caption','cot','steering','vqa','video_qa'],frames=4),unchecked_test=True)
+    annotate(folder,lang,dict(types=['caption','cot','steering','vqa','video_qa'],frames=4))
     jobs=list(map(json.loads,(lang/'requests.jsonl').read_text().splitlines()))
     jobs.sort(key=lambda j:(j['type'],len(j['prompt'])))
     t=time.monotonic();calls=g.calls
@@ -124,7 +124,7 @@ def finish(w,d,g,batch):
     save(lang/'summary.json',stats)
     shutil.copytree(lang,d/'language',dirs_exist_ok=True)
     if not labels:raise ValueError('no valid drafts')
-    save(w/'auto.json',dict(episode_id=ep['episode_id'],reviewer='automatic unreviewed',unchecked_test=True,labels=labels))
+    save(w/'auto.json',dict(episode_id=ep['episode_id'],reviewer='automatic unreviewed',unreviewed=True,labels=labels))
     package(w,w/'auto.json',w/'documents.zip')
     partial=d/'documents.partial'
     shutil.copyfile(w/'documents.zip',partial)
@@ -165,7 +165,7 @@ def main():
                 if g is None:g=Generator(a.model)
                 result=finish(w,d,g,a.batch)
                 if (d/'error.json').exists():(d/'error.json').replace(d/'previous_error.json')
-                save(d/'done.json',dict(signature=sig,bytes=(d/'documents.zip').stat().st_size,language=result,elapsed=time.monotonic()-start))
+                save(d/'done.json',dict(signature=sig,qc_sha256=hashlib.sha256((d/'qc.json').read_bytes()).hexdigest(),bytes=(d/'documents.zip').stat().st_size,language=result,elapsed=time.monotonic()-start))
                 return 0
             except Exception:
                 traceback.print_exc()
@@ -178,12 +178,12 @@ def main():
             d.mkdir(exist_ok=True)
             try:
                 paths=['metadata.json','proprio_stats.h5']+[c+'_color.mp4' for c in CAMS]
-                sig=[[k,(src/k).stat().st_size,(src/k).stat().st_mtime_ns] for k in paths]+[a.model,a.batch,a.flora_batch,a.segments]
+                sig=[[k,(src/k).stat().st_size,(src/k).stat().st_mtime_ns] for k in paths]+[a.model,a.batch,a.flora_batch,a.segments,'ego0912-v1']
                 done=d/'done.json'
                 if done.exists():
                     info=read(done)
                     if info['signature']!=sig:raise ValueError('input or options changed; use new output')
-                    if (d/'documents.zip').is_file() and (d/'documents.zip').stat().st_size==info['bytes']:
+                    if (d/'qc.json').is_file() and read(d/'qc.json').get('decision')=='PASS' and info.get('qc_sha256')==hashlib.sha256((d/'qc.json').read_bytes()).hexdigest() and (d/'documents.zip').is_file() and (d/'documents.zip').stat().st_size==info['bytes']:
                         print('SKIP',src,flush=True);continue
                     done.replace(d/'previous_done.json')
                 save(d/'source.json',str(src))
@@ -195,31 +195,34 @@ def main():
                     meta.setdefault('label_info',{}).setdefault('action_config',[])
                     save(w/'metadata.json',meta)
                     n,parts=video(src,w)
-                    if a.segments=='native':
-                        ranges=meta['label_info']['action_config']
-                        if not ranges:raise ValueError('missing native segments')
-                        cuts=[int(x['start_frame']) for x in ranges]
-                        if cuts!=sorted(set(cuts)) or cuts[-1]>=n:raise ValueError('invalid boundaries')
-                        cuts[0]=0
-                        ends=cuts[1:]+[n]
-                        save(w/'seg.json',dict(episode_id='agibot_'+str(meta['episode_id']),source='native',
-                            segments=[dict(start_s=round(x/30,9),end_s=round((y-1)/30,9)) for x,y in zip(cuts,ends)]))
-                        manifest(src,w,meta,n,parts)
-                    else:
-                        if worker is None or worker.poll() is not None:
-                            worker=subprocess.Popen([sys.executable,'-um','robot_vl_pipeline.batch_flora'],stdin=subprocess.PIPE,text=True,env=dict(os.environ,CUDA_VISIBLE_DEVICES=a.flora_gpu,FLORA_BATCH=str(a.flora_batch)))
-                        job=dict(work=str(w),id='agibot_'+str(meta['episode_id']),task=meta['task_name'],parts=parts)
-                        print(json.dumps(job),file=worker.stdin,flush=True)
-                        try:
-                            manifest(src,w,meta,n,parts)
-                        except Exception:
-                            worker.kill();worker.wait()
-                            raise
-                        while not (w/'seg.json').exists():
-                            if (w/'flora.error').exists():raise RuntimeError((w/'flora.error').read_text())
-                            if worker.poll() is not None:raise RuntimeError('Flora exited')
-                            if time.monotonic()-start>max(1800,parts*600):raise TimeoutError('Flora')
-                            time.sleep(.25)
+                    manifest(src,w,meta,n,parts)
+                    def segment_after_pass():
+                        nonlocal worker
+                        if a.segments=='native':
+                            ranges=meta['label_info']['action_config']
+                            if not ranges:raise ValueError('missing native segments')
+                            cuts=[int(x['start_frame']) for x in ranges]
+                            if cuts!=sorted(set(cuts)) or cuts[-1]>=n:raise ValueError('invalid boundaries')
+                            cuts[0]=0
+                            ends=cuts[1:]+[n]
+                            save(w/'seg.json',dict(episode_id='agibot_'+str(meta['episode_id']),source='native',
+                                segments=[dict(start_s=round(x/30,9),end_s=round((y-1)/30,9)) for x,y in zip(cuts,ends)]))
+                        else:
+                            if worker is None or worker.poll() is not None:
+                                worker=subprocess.Popen([sys.executable,'-um','robot_vl_pipeline.batch_flora'],stdin=subprocess.PIPE,text=True,env=dict(os.environ,CUDA_VISIBLE_DEVICES=a.flora_gpu,FLORA_BATCH=str(a.flora_batch)))
+                            job=dict(work=str(w),id='agibot_'+str(meta['episode_id']),task=meta['task_name'],parts=parts)
+                            print(json.dumps(job),file=worker.stdin,flush=True)
+                            while not (w/'seg.json').exists():
+                                if (w/'flora.error').exists():raise RuntimeError((w/'flora.error').read_text())
+                                if worker.poll() is not None:raise RuntimeError('Flora exited')
+                                if time.monotonic()-start>max(1800,parts*600):raise TimeoutError('Flora')
+                                time.sleep(.25)
+                        return w/'seg.json'
+                    report=prepare(w/'native.json',w/'joint/prepared',
+                                   dict(reference='head',tolerance_s=.018,flora_clock={}),
+                                   flora=segment_after_pass,on_qc=lambda qc:save(d/'qc.json',qc))
+                    if report['qc']['decision']!='PASS':
+                        raise ValueError('EgoQC 0912 blocked: '+report['qc']['decision'])
                     shutil.copyfile(w/'seg.json',d/'seg.json')
                     if pending is not None:failed+=pending.result()
                     pending=pool.submit(consume,stack.pop_all(),src,w,d,sig,start)

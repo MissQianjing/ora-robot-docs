@@ -28,8 +28,7 @@ class LanguageTest(TestCase):
         ep=read(self.src)
         ep.update(qa=[],annotation_events=events or {})
         self.src.write_text(json.dumps(ep))
-        with patch("robot_vl_pipeline.basic_qc.inspect_episode",return_value={"decision":"PASS"}), \
-             patch("robot_vl_pipeline.captions.local_generator",return_value=model) as load:
+        with patch("robot_vl_pipeline.captions.local_generator",return_value=model) as load:
             result=full(self.src,self.out,dict(language={"local_path":"fake"} if model else {}))
             self.assertEqual(load.call_count,int(bool(model)))
             return result

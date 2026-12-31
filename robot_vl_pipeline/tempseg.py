@@ -29,6 +29,9 @@ def main():
     a=p.parse_args()
     if a.output.exists():
         raise FileExistsError(a.output)
+    from .basic_qc import check_video_files
+    check_video_files(a.episode_id, dict(video=a.video,left_wrist=a.left_wrist,right_wrist=a.right_wrist),
+                      a.output.with_suffix(".qc.json"))
     sys.path.insert(0,str(FLORA))
     os.environ.setdefault("FLORA_MODEL_CACHE",str(FLORA.parent.parent/"weights/model_cache"))
     from batch_utils.api import DataEnginePipeline

@@ -15,7 +15,7 @@ class Video:
 
     def detect(self,image,target):
         self.calls+=1
-        return [] if self.calls==3 else [([1,2,10,12],.8)]
+        return [] if self.calls==17 else [([1,2,10,12],.8)]
 
     def track(self,images,boxes,ids):
         for f in images:
@@ -29,13 +29,13 @@ class TestDino(TestCase):
         with TemporaryDirectory() as folder:
             root=Path(folder)
             src=create(root/"demo")
-            cfg=dict(allow_unchecked=True,object_tracking=dict(backend="dino_sam2",targets=["cup"],visualize=False))
+            cfg=dict(object_tracking=dict(backend="dino_sam2",targets=["cup"],visualize=False))
             with patch("robot_vl_pipeline.object_tracking.dino_sam2.Models",return_value=Video()):
                 report=prepare(src,root/"out",cfg)
             self.assertEqual(report["object_tracking"]["backend"],"dino_sam2")
             rows=[json.loads(x)["object_tracks"] for x in (root/"out/aligned.jsonl").read_text().splitlines()]
-            self.assertEqual(len(rows),4)
-            self.assertEqual([r["front"][0]["instances"][0]["local_id"] for r in rows],[1]*4)
+            self.assertEqual(len(rows),31)
+            self.assertEqual([r["front"][0]["instances"][0]["local_id"] for r in rows],[1]*31)
             self.assertFalse(rows[0]["wrist"][0]["instances"])
             self.assertEqual(rows[2]["wrist"][0]["instances"][0]["local_id"],1)
             self.assertEqual(rows[2]["front"][0]["detection_frame_id"],rows[2]["front"][0]["frame_id"])

@@ -16,7 +16,7 @@ class TestPrepare(unittest.TestCase):
         self.root=Path(tmp.name)
         self.src=create(self.root/"demo")
         self.out=self.root/"out"
-        self.cfg=dict(allow_unchecked=True,objects=[dict(id="square",camera="front",frame_id="front_0",
+        self.cfg=dict(objects=[dict(id="square",camera="front",frame_id="front_0",
                                                         radius_px=150,xywh=[25,75,60,60])])
 
     def qc_sample(self, mode):
@@ -60,7 +60,7 @@ class TestPrepare(unittest.TestCase):
 
     def test_sync(self):
         self.assertEqual(clock(dict(anchors=[[2,0],[12,11]]))(7),5.5)
-        cfg=dict(allow_unchecked=True,tolerance_s=.001,clocks={"wrist":{"offset_s":-.01}})
+        cfg=dict(tolerance_s=.001,clocks={"wrist":{"offset_s":-.01}})
         r=prepare(self.src,self.out,cfg)
         self.assertEqual(r["clips"][0]["missing_views"],0)
         result=run(self.out/"episode.json",self.root/"docs")
@@ -79,7 +79,7 @@ class TestPrepare(unittest.TestCase):
         prepare(self.src,self.out,self.cfg)
         clips=self.out
         tracks=read(clips/"tracks.json")
-        self.assertEqual(len(tracks),8)
+        self.assertEqual(len(tracks),62)
         self.assertEqual(tracks[-1]["xywh"],[145,75,60,60])
         self.assertEqual(run(clips/"episode.json",self.root/"docs")["accepted"],2)
 
@@ -92,7 +92,7 @@ class TestPrepare(unittest.TestCase):
             im.save(self.src.parent/"raw"/f"wrist_{i}.png")
         prepare(self.src,self.out,self.cfg)
         tracks=read(self.out/"tracks.json")
-        self.assertEqual([o["status"] for o in tracks if o["camera"]=="wrist"],
+        self.assertEqual([o["status"] for o in tracks if o["camera"]=="wrist"][:4],
                          ["candidate","lost","lost","candidate"])
 
     def test_tempseg(self):
@@ -105,7 +105,7 @@ class TestPrepare(unittest.TestCase):
         pipeline.caption_three.assert_not_called()
         result=self.root/"flora.json"
         save(result,dict(episode_id="synthetic_demo",segments=intervals))
-        prepare(self.src,self.out,dict(allow_unchecked=True,flora_clock={"offset_s":1}),flora=result)
+        prepare(self.src,self.out,dict(flora_clock={"offset_s":1}),flora=result)
         ep=read(self.out/"episode.json")
         self.assertEqual(ep["segments"][0]["start_s"],1)
         self.assertFalse(ep["qa"])

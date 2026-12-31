@@ -156,10 +156,12 @@ def parse(job,text):
     return row
 
 
-def annotate(folder,output,config,*,unchecked_test=False):
+def annotate(folder,output,config):
     folder,output=Path(folder).resolve(),Path(output).resolve()
     ep,root=load_episode(folder/"episode.json")
-    if output.is_relative_to(root) or (not ep.get("qc_checked") and not (unchecked_test and read(folder/"report.json")["qc"]["decision"]=="UNCHECKED")):
+    from .basic_qc import require_pass
+    require_pass(read(folder/"report.json"),ep)
+    if output.is_relative_to(root):
         raise ValueError("requires QC-pass episode and separate output")
     if ep.get("tracking_summary") and read(folder/"object_tracking/summary.json")["backend"] not in ("sam3","dino_sam2"):
         raise ValueError("fixture tracking blocked")
@@ -221,6 +223,8 @@ def publish(source,approval,output):
     summary=read(source/"summary.json")
     folder=Path(summary["source"])
     ep,root=load_episode(folder/"episode.json")
+    from .basic_qc import require_pass
+    require_pass(read(folder/"report.json"),ep)
     if output.is_relative_to(root) or not ep.get("qc_checked") or summary["episode_id"]!=ep["episode_id"]:
         raise ValueError("invalid episode or output")
     decision=read(approval)

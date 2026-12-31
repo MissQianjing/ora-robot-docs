@@ -62,7 +62,7 @@ def motion(states, cfg):
                 yield event
 
 
-def prepare(manifest, output, cfg, flora=None, *, predictor=None):
+def prepare(manifest, output, cfg, flora=None, *, predictor=None, on_qc=None):
     row,root=load_episode(manifest)
     out=Path(output).resolve()
     if out.is_relative_to(root):
@@ -88,17 +88,20 @@ def prepare(manifest, output, cfg, flora=None, *, predictor=None):
     frames=streams[ref]
     if out.exists():
         raise FileExistsError(out)
-    if cfg.get("allow_unchecked") is True:
-        qc = {"decision":"UNCHECKED"}
-    else:
-        from .basic_qc import inspect_episode
-        qc = inspect_episode(row,root)
-    if qc["decision"] not in ("PASS","UNCHECKED"):
+    if cfg.get("allow_unchecked"):
+        raise ValueError("EgoQC 0912 is mandatory")
+    from .basic_qc import inspect_episode
+    qc = inspect_episode(row,root)
+    if on_qc is not None:
+        on_qc(qc)
+    if qc["decision"] != "PASS":
         out.mkdir(parents=True,exist_ok=False)
         report=dict(episode_id=row["episode_id"],qc=qc,frames_in=len(frames),frames_kept=0,
                     complete=True,clips=[],excluded=[dict(reason=qc["decision"])])
         save(out/"report.json",report)
         return report
+    if callable(flora):
+        flora=flora()
     segments=row.get("segments",[])
     if flora:
         data=read(flora)

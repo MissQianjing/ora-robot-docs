@@ -23,13 +23,19 @@ def evidence(folder, episode):
 
 
 def full(manifest, output, cfg, *, flora=None, predictor=None, provider=None):
-    episode,root=load_episode(manifest)
     out=Path(output).resolve()
+    videos_input="videos" in read(manifest)
+    if videos_input:
+        if out.exists():
+            raise FileExistsError(out)
+        from .ingest import decode
+        manifest=decode(manifest,out/"input")
+    episode,root=load_episode(manifest)
     if out.is_relative_to(root):
         raise ValueError("output inside raw source")
     if cfg.get("allow_unchecked"):
-        raise ValueError("full requires QC; use preprocess for unchecked smoke tests")
-    out.mkdir(parents=True,exist_ok=False)
+        raise ValueError("full requires QC (EgoQC 0912)")
+    out.mkdir(parents=True,exist_ok=videos_input)
     state=dict(episode_id=episode["episode_id"],status="preparing",documents=0)
     def mark(status):
         state["status"]=status

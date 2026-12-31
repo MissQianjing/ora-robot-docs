@@ -1,0 +1,12 @@
+{
+  "episode_id": "robot_001",
+  "task": "拿起桌上的水杯",
+  "videos": {
+    "front": {"path": "front.mp4", "fps": 30, "start_s": 0.0},
+    "wrist": {"path": "wrist.mp4", "fps": 30, "start_s": 0.0}
+  },
+  "states": [],
+  "actions": [],
+  "segments": [],
+  "qa": []
+}

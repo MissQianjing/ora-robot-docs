@@ -3,6 +3,13 @@ import argparse,json,subprocess,sys,os
 from .integrations.existing import align,import_flora,flora_command,ORA,FLORA
 def main():
     if sys.argv[1:2]==["flora"]:
+        from .basic_qc import check_video_files
+        sys.path.insert(0,str(FLORA))
+        from batch_utils.cli import parser,jobs
+        cli=parser()
+        for job,output in jobs(cli.parse_args(sys.argv[2:]),cli):
+            check_video_files(output.stem, {k:job.get(k) for k in ("video","left_wrist","right_wrist")},
+                              output.with_suffix(".qc.json"))
         env=os.environ.copy()
         env.setdefault("FLORA_MODEL_CACHE",str(FLORA.parent.parent.parent/"model_cache"))
         subprocess.run(flora_command(sys.argv[2:]),env=env,check=True)
